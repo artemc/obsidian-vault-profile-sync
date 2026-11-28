@@ -9,7 +9,7 @@
  */
 
 import { Modal, Notice, setIcon, type App } from "obsidian";
-import { defaultDirection, sideStates, type Change, type Direction, type SideState } from "../core/classify";
+import { defaultDirection, sideStates, takeRemoteDirection, type Change, type Direction, type SideState } from "../core/classify";
 import { itemDiff, lineDiff, sideBySide } from "../core/diff";
 import { buildTree, corePluginIds, type GroupId, type TreeGroup, type TreeRow } from "../core/groups";
 import { isIgnoredPath, pathLabel, type KeyPath } from "../core/ignore";
@@ -220,7 +220,7 @@ export class SyncModal extends Modal {
 			const banner = contentEl.createDiv({ cls: "vps-banner" });
 			banner.createDiv({ text: t("freshVault") });
 			banner.createEl("button", { text: t("takeAll"), cls: "mod-cta" }).addEventListener("click", () => {
-				for (const x of [...incoming, ...conflicts]) this.dirs.set(x.key, "pull");
+				for (const x of differing) this.dirs.set(x.key, takeRemoteDirection(x));
 				void this.run();
 			});
 		}
@@ -269,7 +269,8 @@ export class SyncModal extends Modal {
 				this.render();
 			});
 		};
-		link(t("bulkPull"), () => "pull");
+		// Like the "take everything" button: what only this vault has is left alone, not deleted.
+		link(t("bulkPull"), takeRemoteDirection);
 		link(t("bulkPush"), () => "push");
 		link(t("bulkReset"), defaultDirection);
 	}

@@ -133,6 +133,10 @@ with the lines that differ marked. A row in sync opens straight to the whole fil
 pulls, and reloads Obsidian if anything came into the vault. *Only differences* hides
 items that are in sync.
 
+*All from the remote* and the **Take everything from the remote** button of a vault that
+never synced bring in what the remote has and send nothing: an item only this vault has
+is left as it is, neither sent nor deleted.
+
 The lock button excludes an item in this vault only; it stays in place, greyed, so it
 can be unlocked from the same window.
 

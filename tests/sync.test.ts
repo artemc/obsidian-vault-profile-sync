@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import type { Change } from "../src/core/classify";
+import { defaultDirection, takeRemoteDirection, type Change } from "../src/core/classify";
 import { mergedChange, prepareMerge, rowId } from "../src/core/merge";
 import { emptySettings } from "../src/core/model";
 import { SECRET_MARKER } from "../src/core/secrets";
@@ -37,6 +37,36 @@ async function freshVault(name: string): Promise<Vault> {
 	await v.pull(true);
 	return v;
 }
+
+describe("taking everything from the remote on a vault that never synced", () => {
+	it("brings the remote in and sends nothing of this vault", async () => {
+		await a.push();
+		const before = gh.snapshot();
+		const b = new Vault("B", gh);
+		b.installPlugin("old-plugin", "1.0.0", { mine: true });
+		gh.release("leftover", "0.1.0");
+		b.installPlugin("leftover", "0.1.0", { y: 2 });
+		b.fs.put(`${CFG}/hotkeys.json`, "{}");
+
+		const s = await b.status();
+		const differing = [...s.result.incoming, ...s.result.outgoing, ...s.result.conflicts];
+		expect(differing.every((c) => c.base === null)).toBe(true);
+		expect(s.result.outgoing.map((c) => c.key)).toEqual(expect.arrayContaining(["plugin:leftover"]));
+		// the button used to set only incoming and conflicts; the rest kept their default, push
+		const oldRule = differing.filter((c) => c.status === "outgoing" && defaultDirection(c) === "push").map((c) => c.key);
+		expect(oldRule).toContain("plugin:leftover");
+		const dirs = differing.map((c) => [c, takeRemoteDirection(c)] as const);
+		const push = dirs.filter(([, d]) => d === "push").map(([c]) => c);
+		const pull = dirs.filter(([, d]) => d === "pull").map(([c]) => c);
+		expect(push).toEqual([]);
+		await b.engine().pull(s, pull, s.result.settledBase);
+
+		expect(gh.snapshot()).toEqual(before);
+		expect(b.fs.json(`${CFG}/plugins/old-plugin/data.json`)).toEqual({ x: 1 });
+		expect(b.fs.json(`${CFG}/hotkeys.json`)).toEqual({ "editor:toggle-bold": [{ key: "B", modifiers: ["Mod"] }] });
+		expect(b.plugins()).toContain("leftover");
+	});
+});
 
 describe("first push into an empty repository", () => {
 	it("shows everything as outgoing, then everything is in sync", async () => {

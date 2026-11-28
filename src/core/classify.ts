@@ -120,3 +120,14 @@ export function defaultDirection(c: Change): Direction {
 			return "skip";
 	}
 }
+
+/**
+ * "Take everything from the remote" (the button of a vault that never synced and
+ * the "All from the remote" link): whatever the
+ * remote has comes in, and nothing leaves this vault. An item only this vault has
+ * is left where it is, neither sent nor deleted; its row stays for the person to
+ * decide. The button promises one direction, so no row may travel the other way.
+ */
+export function takeRemoteDirection(c: Change): Direction {
+	return c.remote ? "pull" : "skip";
+}

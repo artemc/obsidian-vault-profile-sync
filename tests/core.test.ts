@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { canonicalJson, gitBlobSha, type Json } from "../src/core/canonical";
-import { classify, classifyOne, defaultDirection, sideStates, type Change } from "../src/core/classify";
+import { classify, classifyOne, defaultDirection, sideStates, takeRemoteDirection, type Change } from "../src/core/classify";
 import { buildTree, corePluginIds, groupOf } from "../src/core/groups";
 import { mergedChange, mergeJson, prepareMerge, rowId } from "../src/core/merge";
 import { itemDiff, jsonDiff, sideBySide } from "../src/core/diff";
@@ -221,6 +221,13 @@ describe("two-panel view", () => {
 		expect(defaultDirection(change("1", "2", "1"))).toBe("pull");
 		expect(defaultDirection(change("2", "1", "1"))).toBe("push");
 		expect(defaultDirection(change("2", "3", "1"))).toBe("skip");
+	});
+
+	it("taking everything from the remote never sends anything from this vault", () => {
+		expect(takeRemoteDirection(change(null, "1", null))).toBe("pull");
+		expect(takeRemoteDirection(change("1", "2", null))).toBe("pull");
+		// only this vault has it: left alone, not pushed and not deleted
+		expect(takeRemoteDirection(change("1", null, null))).toBe("skip");
 	});
 
 	it("groups Obsidian settings, core plugins, community plugins and unknown files", () => {
